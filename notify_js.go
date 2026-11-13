@@ -21,8 +21,8 @@ func Notify(title, message string, icon any) (err error) {
 			return
 		}
 
-		if e, ok := e.(*js.Error); ok {
-			err = e
+		if jsErr, ok := e.(js.Error); ok {
+			err = jsErr
 		} else {
 			panic(e)
 		}
