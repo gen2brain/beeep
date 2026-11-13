@@ -5,8 +5,9 @@ import (
 )
 
 func TestBeep(t *testing.T) {
-	err := Beep(DefaultFreq, DefaultDuration)
-	if err != nil {
+	desktopTest(t)
+
+	if err := Beep(DefaultFreq, DefaultDuration); err != nil {
 		t.Error(err)
 	}
 }

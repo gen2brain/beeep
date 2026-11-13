@@ -38,6 +38,5 @@ func Alert(title, message string, icon any) error {
 		messageBeep()
 	}
 
-
 	return nil
 }
