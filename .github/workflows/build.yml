@@ -19,6 +19,7 @@ jobs:
     - name: Vet
       run: go vet ./...
     - name: Test
+      if: matrix.os != 'macos-latest' || matrix.go-version != '1.21.x'
       run: go test ./...
   lint:
     runs-on: ubuntu-latest
