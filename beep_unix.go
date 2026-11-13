@@ -44,7 +44,7 @@ type inputEvent struct {
 //
 // On Windows it uses Beep function via syscall.
 //
-// On the Web it plays hard-coded beep sound.
+// On the Web it plays the tone with the Web Audio API.
 func Beep(freq float64, duration int) error {
 	if freq == 0 {
 		freq = DefaultFreq
