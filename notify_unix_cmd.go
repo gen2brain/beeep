@@ -58,21 +58,30 @@ func notifySend(title, message, icon string, data []byte, urgent bool) error {
 	return nil
 }
 
-func imageDataHint(data []byte) (string, bool) {
+func bytesToNRGBA(data []byte) (*image.NRGBA, error) {
 	src, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
-		return "", false
+		return nil, err
 	}
 
 	b := src.Bounds()
 	img := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	draw.Draw(img, img.Bounds(), src, b.Min, draw.Src)
 
+	return img, nil
+}
+
+func imageDataHint(data []byte) (string, bool) {
+	img, err := bytesToNRGBA(data)
+	if err != nil {
+		return "", false
+	}
+
 	hint := make([]byte, 0, maxHintLength)
 	hint = append(hint, "variant:image-data:("...)
-	hint = strconv.AppendInt(hint, int64(b.Dx()), 10)
+	hint = strconv.AppendInt(hint, int64(img.Rect.Dx()), 10)
 	hint = append(hint, ", "...)
-	hint = strconv.AppendInt(hint, int64(b.Dy()), 10)
+	hint = strconv.AppendInt(hint, int64(img.Rect.Dy()), 10)
 	hint = append(hint, ", "...)
 	hint = strconv.AppendInt(hint, int64(img.Stride), 10)
 	hint = append(hint, ", true, 8, 4, [byte "...)

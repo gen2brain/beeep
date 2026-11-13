@@ -3,11 +3,7 @@
 package beeep
 
 import (
-	"bytes"
 	"fmt"
-	"image"
-	"image/draw"
-	"image/png"
 	"io"
 	"log"
 	"os"
@@ -17,6 +13,16 @@ import (
 	"github.com/esiqveland/notify"
 	"github.com/godbus/dbus/v5"
 )
+
+type imageData struct {
+	Width         int32
+	Height        int32
+	RowStride     int32
+	HasAlpha      bool
+	BitsPerSample int32
+	Channels      int32
+	Data          []byte
+}
 
 // Notify sends desktop notification.
 // The icon can be string with a path to png file or png []byte data. Stock icon names can also be used where supported.
@@ -98,13 +104,20 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 
 		if isBytes {
-			rgba, err := bytesToRGBA(ico.([]byte))
+			img, err := bytesToNRGBA(ico.([]byte))
 			if err != nil {
 				return err
 			}
 
-			imageHint := notify.HintImageDataRGBA(rgba)
-			n.Hints[imageHint.ID] = imageHint.Variant
+			n.Hints["image-data"] = dbus.MakeVariant(imageData{
+				Width:         int32(img.Rect.Dx()),
+				Height:        int32(img.Rect.Dy()),
+				RowStride:     int32(img.Stride),
+				HasAlpha:      true,
+				BitsPerSample: 8,
+				Channels:      4,
+				Data:          img.Pix,
+			})
 		}
 
 		notifier, err := notify.New(conn, notify.WithLogger(log.New(io.Discard, "", log.Flags())))
@@ -138,21 +151,4 @@ func notify1(title, message string, ico any, urgent bool) error {
 	}
 
 	return nil
-}
-
-func bytesToRGBA(data []byte) (*image.RGBA, error) {
-	i, err := png.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-
-	if img, ok := i.(*image.RGBA); ok {
-		return img, nil
-	}
-
-	b := i.Bounds()
-	img := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(img, img.Bounds(), i, b.Min, draw.Src)
-
-	return img, nil
 }
