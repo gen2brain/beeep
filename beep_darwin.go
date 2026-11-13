@@ -4,7 +4,14 @@ package beeep
 
 import (
 	"os"
-	"os/exec"
+	"time"
+
+	"github.com/ebitengine/purego/objc"
+)
+
+const (
+	userPreferredAlert = 0x1000
+	beepTimeout        = 3 * time.Second
 )
 
 var (
@@ -16,17 +23,25 @@ var (
 
 // Beep beeps the PC speaker (https://en.wikipedia.org/wiki/PC_speaker).
 //
-// On macOS, it will first try to use `osascript` and will fall back to sending bell character.
-// Enable `Audible bell` in Terminal --> Preferences --> Settings --> Advanced.
+// On macOS, this plays the system alert sound and will fall back to sending bell character.
 func Beep(freq float64, duration int) error {
-	osa, err := exec.LookPath("osascript")
-	if err != nil {
-		// Output the only beep we can
+	if err := loadCocoa(); err != nil {
 		_, err = os.Stdout.Write([]byte{7})
 		return err
 	}
 
-	cmd := exec.Command(osa, "-e", `beep`)
+	done := make(chan struct{})
+	completion := objc.NewBlock(func(objc.Block) {
+		close(done)
+	})
 
-	return cmd.Run()
+	playAlertSound(userPreferredAlert, completion)
+
+	select {
+	case <-done:
+		completion.Release()
+	case <-time.After(beepTimeout):
+	}
+
+	return nil
 }
