@@ -46,7 +46,6 @@ var (
 	selStringWithUTF8String          = objc.RegisterName("stringWithUTF8String:")
 	selIsEqualToString               = objc.RegisterName("isEqualToString:")
 	selDataWithBytesLength           = objc.RegisterName("dataWithBytes:length:")
-	selNumberWithBool                = objc.RegisterName("numberWithBool:")
 	selInitWithData                  = objc.RegisterName("initWithData:")
 	selImageNamed                    = objc.RegisterName("imageNamed:")
 	selMainBundle                    = objc.RegisterName("mainBundle")
@@ -62,7 +61,9 @@ var (
 	selSetInformativeText            = objc.RegisterName("setInformativeText:")
 	selSetSoundName                  = objc.RegisterName("setSoundName:")
 	selSetContentImage               = objc.RegisterName("setContentImage:")
-	selSetValueForKey                = objc.RegisterName("setValue:forKey:")
+	selRespondsToSelector            = objc.RegisterName("respondsToSelector:")
+	selSetIdentityImage              = objc.RegisterName("set_identityImage:")
+	selSetIdentityImageHasBorder     = objc.RegisterName("set_identityImageHasBorder:")
 )
 
 // Notify sends desktop notification.
@@ -163,11 +164,13 @@ func deliverNotification(title, message string, data []byte, name string, urgent
 	}
 
 	if image := nsImage(data, name); image != 0 {
-		if notificationBundled {
+		if notificationBundled || !objc.Send[bool](notification, selRespondsToSelector, selSetIdentityImage) {
 			notification.Send(selSetContentImage, image)
 		} else {
-			notification.Send(selSetValueForKey, image, nsString("_identityImage"))
-			notification.Send(selSetValueForKey, objc.ID(objc.GetClass("NSNumber")).Send(selNumberWithBool, false), nsString("_identityImageHasBorder"))
+			notification.Send(selSetIdentityImage, image)
+			if objc.Send[bool](notification, selRespondsToSelector, selSetIdentityImageHasBorder) {
+				notification.Send(selSetIdentityImageHasBorder, false)
+			}
 		}
 	}
 
