@@ -4,7 +4,6 @@ package beeep
 
 import (
 	"fmt"
-	"os"
 	"time"
 )
 
@@ -20,7 +19,6 @@ func Alert(title, message string, icon any) error {
 		if err != nil {
 			return err
 		}
-		defer os.Remove(img)
 	default:
 		return fmt.Errorf("unsupported argument: %T", icon)
 	}

@@ -52,33 +52,6 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 	}
 
-	cmd1 := func() error {
-		cmd, err := exec.LookPath("notify-send")
-		if err != nil {
-			return err
-		}
-
-		if isBytes {
-			tmp, err := bytesToFilename(ico.([]byte))
-			if err != nil {
-				return err
-			}
-			defer os.Remove(tmp)
-
-			icon = tmp
-		}
-
-		args := []string{title, message, "-a", AppName, "-i", icon, "-t", strconv.Itoa(int(timeout.Milliseconds())), "-u"}
-		if urgent {
-			args = append(args, "critical")
-		} else {
-			args = append(args, "normal")
-		}
-		c := exec.Command(cmd, args...)
-
-		return c.Run()
-	}
-
 	cmd2 := func() error {
 		cmd, err := exec.LookPath("kdialog")
 		if err != nil {
@@ -86,13 +59,12 @@ func notify1(title, message string, ico any, urgent bool) error {
 		}
 
 		if isBytes {
-			tmp, err := bytesToFilename(ico.([]byte))
+			file, err := bytesToFilename(ico.([]byte))
 			if err != nil {
 				return err
 			}
-			defer os.Remove(tmp)
 
-			icon = tmp
+			icon = file
 		}
 
 		args := []string{"--title", title, "--passivepopup", message, strconv.Itoa(int(timeout.Seconds())), "--icon", icon}
@@ -151,7 +123,12 @@ func notify1(title, message string, ico any, urgent bool) error {
 
 	err := dbus1()
 	if err != nil {
-		err1 := cmd1()
+		var data []byte
+		if isBytes {
+			data = ico.([]byte)
+		}
+
+		err1 := notifySend(title, message, icon, data, urgent)
 		if err1 != nil {
 			err2 := cmd2()
 			if err2 != nil {

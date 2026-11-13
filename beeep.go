@@ -2,6 +2,8 @@
 package beeep
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,20 +38,56 @@ func pathAbs(path string) string {
 }
 
 func bytesToFilename(data []byte) (string, error) {
-	var out string
+	sum := sha256.Sum256(data)
+	name := hex.EncodeToString(sum[:]) + ".png"
 
-	tmp, err := os.CreateTemp(os.TempDir(), "beeep*.png")
-	if err != nil {
-		return out, err
+	var dirs []string
+	if dir, err := os.UserCacheDir(); err == nil {
+		dirs = append(dirs, dir)
 	}
-	defer tmp.Close()
+	dirs = append(dirs, os.TempDir())
+
+	var err error
+	for _, dir := range dirs {
+		var out string
+		if out, err = writeIcon(filepath.Join(dir, "beeep"), name, data); err == nil {
+			return out, nil
+		}
+	}
+
+	return "", err
+}
+
+func writeIcon(dir, name string, data []byte) (string, error) {
+	out := filepath.Join(dir, name)
+	if _, err := os.Stat(out); err == nil {
+		return out, nil
+	}
+
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+
+	tmp, err := os.CreateTemp(dir, "*.tmp")
+	if err != nil {
+		return "", err
+	}
 
 	_, err = tmp.Write(data)
-	if err != nil {
-		return out, err
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
 	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), out)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+		if _, serr := os.Stat(out); serr == nil {
+			return out, nil
+		}
 
-	out = tmp.Name()
+		return "", err
+	}
 
 	return out, nil
 }

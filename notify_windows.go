@@ -46,7 +46,6 @@ func Notify(title, message string, icon any) error {
 		if err != nil {
 			return err
 		}
-		defer os.Remove(img)
 	default:
 		return fmt.Errorf("unsupported argument: %T", icon)
 	}

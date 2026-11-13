@@ -19,16 +19,12 @@ func Notify(title, message string, icon any) error {
 
 func notify1(title, message string, icon any, urgent bool) error {
 	var img string
+	var data []byte
 	switch i := icon.(type) {
 	case string:
 		img = i
 	case []byte:
-		var err error
-		img, err = bytesToFilename(i)
-		if err != nil {
-			return err
-		}
-		defer os.Remove(img)
+		data = i
 	default:
 		return fmt.Errorf("unsupported argument: %T", icon)
 	}
@@ -37,27 +33,17 @@ func notify1(title, message string, icon any, urgent bool) error {
 		img = pathAbs(img)
 	}
 
-	cmd1 := func() error {
-		cmd, err := exec.LookPath("notify-send")
-		if err != nil {
-			return err
-		}
-
-		args := []string{title, message, "-a", AppName, "-i", img, "-t", strconv.Itoa(int(timeout.Milliseconds())), "-u"}
-		if urgent {
-			args = append(args, "critical")
-		} else {
-			args = append(args, "normal")
-		}
-		c := exec.Command(cmd, args...)
-
-		return c.Run()
-	}
-
 	cmd2 := func() error {
 		cmd, err := exec.LookPath("kdialog")
 		if err != nil {
 			return err
+		}
+
+		if len(data) > 0 {
+			img, err = bytesToFilename(data)
+			if err != nil {
+				return err
+			}
 		}
 
 		args := []string{"--title", title, "--passivepopup", message, strconv.Itoa(int(timeout.Seconds())), "--icon", img}
@@ -66,7 +52,7 @@ func notify1(title, message string, icon any, urgent bool) error {
 		return c.Run()
 	}
 
-	err1 := cmd1()
+	err1 := notifySend(title, message, img, data, urgent)
 	if err1 != nil {
 		err2 := cmd2()
 		if err2 != nil {
