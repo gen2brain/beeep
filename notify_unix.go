@@ -23,7 +23,7 @@ import (
 //
 // On Linux it tries to send notification via D-Bus, and it will fall back to `notify-send`.
 //
-// On macOS, this will first try `terminal-notifier` and will fall back to AppleScript with `osascript`.
+// On macOS, this uses the notification center (as Terminal outside of an app bundle) and will fall back to AppleScript with `osascript`.
 //
 // On Windows 10/11 it will use Windows Runtime COM API and will fall back to PowerShell. Windows 7 will use win32 API.
 //
