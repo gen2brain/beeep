@@ -4,7 +4,7 @@ go 1.21
 
 require (
 	git.sr.ht/~jackmordaunt/go-toast v1.1.2
-	github.com/ebitengine/purego v0.10.0
+	github.com/ebitengine/purego v0.10.2
 	github.com/esiqveland/notify v0.13.3
 	github.com/godbus/dbus/v5 v5.1.0
 	github.com/sergeymakinen/go-ico v1.0.0-beta.0
